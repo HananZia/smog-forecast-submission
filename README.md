@@ -1,10 +1,10 @@
 # Lahore Smog Forecast
 
-This project predicts Lahore's daily PM2.5 concentration 24 and 48 hours ahead. It includes a Streamlit dashboard, source code for preparing data and training models, and the datasets, trained models, and reports used by the project.
+This project predicts Lahore's daily PM2.5 concentration 24 and 48 hours ahead. It includes a local web dashboard with daily trends, sensor-area readings, hazard context, and forecast weather; source code for preparing data and training models; and the datasets, trained models, and reports used by the project.
 
 ## Run the dashboard
 
-The included data and model files are sufficient to start the dashboard; no API keys or data download are needed.
+The included data and model files are sufficient to start the dashboard; no API keys or data download are needed to open it. The page shows the date of the latest complete PM2.5 observation and warns when measurements are stale. A weather forecast by itself cannot replace a missing current PM2.5 measurement.
 
 Python 3.11 is recommended. From the project directory, create and activate a virtual environment and install the dependencies:
 
@@ -22,19 +22,19 @@ In Command Prompt, activate the environment with:
 
 On macOS or Linux, create the environment with `python3 -m venv .venv` and activate it with `source .venv/bin/activate`.
 
-Start the app from the project directory:
+Start the local web dashboard from the project directory:
 
-```text
-streamlit run app/dashboard.py
+```powershell
+python app/server.py
 ```
 
-Streamlit prints the local URL in the terminal (usually <http://localhost:8501>). Stop the server with `Ctrl+C`.
+Open <http://127.0.0.1:8000> in your browser. The server binds to localhost only and uses Python's built-in HTTP server; stop it with `Ctrl+C`.
 
 ## Project contents
 
 | Path | Purpose |
 | --- | --- |
-| `app/dashboard.py` | Interactive forecast dashboard |
+| `app/server.py`, `app/index.html`, `app/style.css`, `app/app.js` | Local forecast web dashboard |
 | `src/` | Data downloads, dataset preparation, training, evaluation, and analysis scripts |
 | `data/dataset_embassy.csv` | Daily dataset built from the Embassy monitor |
 | `data/dataset_lowcost.csv` | Daily dataset built from low-cost sensors |
@@ -88,7 +88,26 @@ python src/download_forecasts.py
 python src/build_dataset.py
 ```
 
-The full OpenAQ download retrieves the Embassy history and low-cost sensor observations. `src/refresh.py` is for updating an already-downloaded dataset: it updates low-cost and live PM2.5 readings, weather, fires, and forecast data, then rebuilds the datasets. It requires the API keys above and the existing raw data files.
+The full OpenAQ download retrieves the Embassy history and low-cost sensor observations. `src/refresh.py` updates low-cost and live PM2.5 readings, weather, fires, and forecast data, then rebuilds the datasets. It requires both API keys above and the existing raw data files. Restart the dashboard after refreshing so it reloads the updated files and model inputs.
+
+Weather observations and forecast files can also be updated without API keys:
+
+```text
+python src/download_weather.py
+python src/download_forecasts.py
+```
+
+These downloads do not update PM2.5 sensor readings. To refresh those observations, the OpenAQ key must be available locally in `.env`; do not paste API keys into the dashboard or commit them.
+
+To refresh live PM2.5 without downloading fire data, put `OPENAQ_KEY` in `.env` and run:
+
+```text
+python src/download_openaq.py --update
+python src/download_live.py
+python src/build_dataset.py
+```
+
+Restart `python app/server.py` after the dataset rebuild; the running dashboard keeps its startup data in memory.
 
 ## Tests
 

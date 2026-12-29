@@ -8,6 +8,5 @@ lightgbm
 torch
 shap
 matplotlib
-streamlit
 joblib
 python-pptx

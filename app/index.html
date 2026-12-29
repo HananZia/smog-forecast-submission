@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Lahore Smog Forecast</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <p class="eyebrow">Lahore Air Quality</p>
+      <h1>Smog Forecast</h1>
+      <p class="lede">Daily PM2.5 readings with 24-hour and 48-hour model forecasts.</p>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="status" class="notice" role="status" aria-live="polite">
+      Loading latest readings
+    </section>
+
+    <p id="error" class="notice error" role="alert" hidden></p>
+
+    <section class="toolbar" aria-label="Forecast controls">
+      <div class="control-group">
+        <label for="forecast-date">Forecast anchor date</label>
+        <input id="forecast-date" type="date" disabled>
+      </div>
+      <p id="date-range" class="muted"></p>
+    </section>
+
+    <section id="cards" class="cards" aria-label="PM2.5 and forecasts" aria-live="polite">
+      <article class="card" data-card="measured">
+        <p class="card-label">Measured PM2.5</p>
+        <p class="card-value"><span id="measured-value">—</span><span class="unit">µg/m³</span></p>
+        <span id="measured-category" class="badge">Pending</span>
+        <p id="measured-advice" class="card-advice"></p>
+        <p id="measured-date" class="card-date"></p>
+      </article>
+
+      <article class="card" data-card="24h">
+        <p id="forecast-24-label" class="card-label">24-hour forecast</p>
+        <p class="card-value"><span id="forecast-24-value">—</span><span class="unit">µg/m³</span></p>
+        <span id="forecast-24-category" class="badge">Pending</span>
+        <p id="forecast-24-advice" class="card-advice"></p>
+        <p id="forecast-24-note" class="card-date"></p>
+      </article>
+
+      <article class="card" data-card="48h">
+        <p id="forecast-48-label" class="card-label">48-hour forecast</p>
+        <p class="card-value"><span id="forecast-48-value">—</span><span class="unit">µg/m³</span></p>
+        <span id="forecast-48-category" class="badge">Pending</span>
+        <p id="forecast-48-advice" class="card-advice"></p>
+        <p id="forecast-48-note" class="card-date"></p>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Trend and forecast</h2>
+          <p class="muted">Observed daily PM2.5 alongside the selected date's trajectory.</p>
+        </div>
+        <div class="legend" aria-label="Chart legend">
+          <span><i class="legend-dot observed" aria-hidden="true"></i>Observed</span>
+          <span><i class="legend-dot predicted" aria-hidden="true"></i>Forecast</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <svg id="trend-chart" viewBox="0 0 900 320" role="img" aria-label="Daily PM2.5 trend and forecast chart"></svg>
+      </div>
+      <p id="chart-caption" class="muted"></p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Smog conditions and hazards</h2>
+          <p id="hazard-summary" class="muted">Conditions for the selected date.</p>
+        </div>
+      </div>
+      <div id="hazard-metrics" class="metrics-grid"></div>
+      <p id="fire-note" class="muted"></p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Forecast weather inputs</h2>
+          <p class="muted">Weather data used by the model for each horizon.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Horizon</th>
+              <th scope="col">Target date</th>
+              <th scope="col">Temperature</th>
+              <th scope="col">Humidity</th>
+              <th scope="col">Wind</th>
+              <th scope="col">Precipitation</th>
+            </tr>
+          </thead>
+          <tbody id="weather-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Readings by sensor area</h2>
+          <p class="muted">Latest OpenAQ PM2.5 sensor labels in Lahore (not mapped coordinates).</p>
+        </div>
+        <p id="area-summary" class="muted"></p>
+      </div>
+      <div class="chart-wrap area-chart-wrap">
+        <svg id="area-chart" viewBox="0 0 900 390" role="img" aria-label="Latest PM2.5 reading by sensor area"></svg>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Sensor area</th>
+              <th scope="col">PM2.5</th>
+              <th scope="col">Category</th>
+              <th scope="col">Reading time</th>
+            </tr>
+          </thead>
+          <tbody id="area-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel details">
+      <h2>Data sources and limitations</h2>
+      <dl>
+        <dt>PM2.5 readings through</dt><dd id="source-pm">—</dd>
+        <dt>Latest sensor reading</dt><dd id="source-stations">—</dd>
+        <dt>Weather observations through</dt><dd id="source-weather">—</dd>
+        <dt>Weather forecast through</dt><dd id="source-forecast">—</dd>
+        <dt>Fire hotspot data through</dt><dd id="source-fires">—</dd>
+      </dl>
+      <p class="disclaimer">
+        Forecasts are model estimates, not official air-quality measurements or health advice. Low-cost sensor coverage varies, and extreme pollution events may be underpredicted. If measurements are stale, forecasts remain anchored to the selected historical reading.
+      </p>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span>Local dashboard (runs on this computer only)</span>
+    <span>Model: Version 2 ensemble</span>
+  </footer>
+</body>
+</html>
