@@ -1,0 +1,13 @@
+pandas
+numpy
+requests
+python-dotenv
+scikit-learn
+xgboost
+lightgbm
+torch
+shap
+matplotlib
+streamlit
+joblib
+python-pptx

@@ -1,0 +1,9 @@
+horizon,set,part,gain,gain_low,gain_high
+24h,test 2024-25,all,0.559,0.009,1.167
+24h,test 2024-25,winter,2.011,0.686,3.197
+24h,winter 2025-26,all,0.758,0.166,1.357
+24h,winter 2025-26,winter,0.649,-0.107,1.377
+48h,test 2024-25,all,0.028,-0.909,1.084
+48h,test 2024-25,winter,2.015,0.11,4.074
+48h,winter 2025-26,all,-1.122,-2.335,0.105
+48h,winter 2025-26,winter,-1.91,-3.633,-0.328

@@ -1,0 +1,23 @@
+horizon,change,MAE,winter_MAE,kept
+24h,version 1 features,28.713,60.39,True
+24h,weather_forecast,25.805,55.278,True
+24h,recent_hours,24.163,52.003,True
+24h,predict_change,24.633,52.549,False
+24h,weight_winter,24.025,51.888,True
+24h,fire_transport,24.169,52.372,False
+24h,model: Ridge,28.985,64.13,
+24h,model: RandomForest,24.761,53.075,
+24h,model: XGBoost,24.579,53.348,
+24h,model: LightGBM,24.057,51.849,
+24h,model: Average of 4,23.129,48.997,
+48h,version 1 features,36.27,76.682,True
+48h,weather_forecast,30.286,60.179,True
+48h,recent_hours,29.778,58.532,True
+48h,predict_change,30.288,58.934,False
+48h,weight_winter,29.811,58.676,False
+48h,fire_transport,29.714,58.162,True
+48h,model: Ridge,34.176,74.076,
+48h,model: RandomForest,30.131,59.948,
+48h,model: XGBoost,30.085,59.475,
+48h,model: LightGBM,30.399,58.975,
+48h,model: Average of 4,28.578,54.824,

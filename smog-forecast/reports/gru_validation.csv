@@ -1,0 +1,7 @@
+horizon,model,MAE,winter_MAE,lowest_score
+24h,Average of 4,23.123,49.018,False
+24h,GRU alone,25.378,53.237,False
+24h,Average of 5,23.036,49.023,True
+48h,Average of 4,28.676,55.153,False
+48h,GRU alone,28.891,58.126,False
+48h,Average of 5,28.381,55.151,True

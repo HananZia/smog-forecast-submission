@@ -1,0 +1,237 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{times,graphicx,booktabs,tabularx,enumitem,float}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Smog Forecasting for Lahore Using Machine Learning}\\[8pt]
+Machine Learning \quad|\quad Instructor: Dr.\ Imran Malik\\[6pt]
+Abdul Mueed (501166) \quad Hanan Zia (515271) \quad Shuja Naveed (502379)
+\end{center}
+
+\begin{abstract}
+Lahore faces very bad smog every winter, but people usually only know the current air quality. We forecast the daily average PM2.5 of Lahore one and two days ahead. Our first version used past PM2.5, weather and satellite fire data, but in winter its one day forecast was not better than assuming ``tomorrow equals today''. In a second version we added the weather forecast of the target day and the last hours of PM2.5. On the March 2024 to March 2025 test year the one day error fell from 36.0 to 31.8 $\mu g/m^3$, and the winter error from 67.0 to 56.0. The two day improvement was small and not statistically clear. The most extreme days are still under-predicted.
+\end{abstract}
+
+\section{Problem}
+\textbf{Input:} information available at the end of day $t$, including the weather forecast issued by then. \textbf{Output:} average PM2.5 ($\mu g/m^3$) on day $t+1$ (24h) and $t+2$ (48h). The value is also converted to the US EPA categories, where above 225.4 is Hazardous.
+
+\section{Related Work}
+\textbf{Existing forecasting systems.} CAMS, the Copernicus Atmosphere Monitoring Service, is a global physics and chemistry model. It covers Lahore but on a coarse grid. We compare with it in Section \ref{sec:cams}.
+
+\textbf{Research papers.} Waseem et al.\ \cite{waseem} used LSTM encoder--decoder models on US Embassy data for Lahore, Islamabad and Karachi and reported percentage errors. Haseeb et al.\ \cite{haseeb} combined satellite, reanalysis and ground data in a tree ensemble ($R^2=0.77$). It estimates PM2.5 of the \emph{same} day, so it is not a forecast.
+
+\textbf{Public student projects.} Several projects forecast PM2.5 of Lahore one or more days ahead \cite{hafza,buildsby,hamza,waleed}. Many use CAMS model values as the target, and some use the observed weather of the target day, which gives an optimistic score. On the gain over persistence, our 15\% is in the same range as their reported one day results, so we do not claim to be the best. Among those we read, we did not find one that tested with archived weather forecasts.
+
+\section{Data}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Data} & \textbf{Source and period}\\
+\midrule
+PM2.5 (main) & US Embassy reference monitor through OpenAQ, May 2019 to March 2025\\
+PM2.5 (extra exam) & Low-cost sensors through OpenAQ, from May 2025 (city median)\\
+Weather & Open-Meteo, hourly\\
+Weather forecasts & Open-Meteo archive of past forecasts, from early 2024\\
+Fires & NASA FIRMS VIIRS hotspots over Punjab on both sides of the border\\
+\bottomrule
+\end{tabularx}
+
+We removed readings that are zero, negative or above 1000, and values repeated for 6 or more hours. A day is used only if it has at least 18 hourly readings. About 29\% of days in the Embassy period have no usable PM2.5, and we did not fill them.
+
+\section{Method}
+\subsection{Splitting by time}
+Models were trained on data up to February 2024 and tested on March 2024 to March 2025. A second exam used low-cost sensors from 1 October 2025 to 28 February 2026. Winter means November to January. Data was never split randomly.
+
+\subsection{Version 1}
+Features were PM2.5 of today and earlier days, daily weather, fire counts and time of year. We compared Ridge, Random Forest, XGBoost, LightGBM and a GRU (14 day window) with two baselines: persistence (tomorrow equals today) and monthly average. Settings were chosen on March 2023 to February 2024.
+
+\subsection{Version 2}
+The test results of version 1 showed weak winter performance, so we ran a second round. Because the test year had already been seen once, we fixed the rules before the experiments:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Changes are judged by walk-forward validation over three years (March 2021 to February 2024).
+\item A change is kept only if winter MAE falls and all-year MAE does not rise.
+\item The final model is the one with the lowest average of all-year and winter validation MAE.
+\end{itemize}
+Each change was added one after another and tested with Random Forest and LightGBM only, so the order could affect what was kept. Archived weather forecasts do not cover the training years. So the models were trained with the observed weather of the target day, and \textbf{tested with the forecast that existed at the time}. The final model is the average of Ridge, Random Forest, XGBoost and LightGBM.
+
+\begin{table}[H]\centering
+\caption{Version 2 validation: each change added in order (MAE / winter MAE)}
+\begin{tabular}{lrlrl}
+\toprule
+Change & 24h & Kept & 48h & Kept\\
+\midrule
+Version 1 features & 28.7 / 60.4 & -- & 36.3 / 76.7 & --\\
+Target day weather & 25.8 / 55.3 & yes & 30.3 / 60.2 & yes\\
+Last hours of PM2.5 & 24.2 / 52.0 & yes & 29.8 / 58.5 & yes\\
+Predict change from today & 24.6 / 52.5 & no & 30.3 / 58.9 & no\\
+More weight on winter & 24.0 / 51.9 & yes & 29.8 / 58.7 & no\\
+Wind weighted fire feature & 24.2 / 52.4 & no & 29.7 / 58.2 & yes\\
+Average of 4 models & 23.1 / 49.0 & final & 28.7 / 55.2 & final\\
+\bottomrule
+\end{tabular}
+\end{table}
+Validation used observed weather, so these values are more optimistic than real use.
+
+\subsection{Adding the GRU to version 2}
+We also gave the GRU the version 2 inputs and tested whether adding it to the average helps. Its early stopping used only data inside each training period.
+\begin{table}[H]\centering
+\begin{tabular}{lrr}
+\toprule
+Validation (MAE / winter MAE) & 24h & 48h\\
+\midrule
+Average of 4 models & 23.1 / 49.0 & 28.7 / 55.2\\
+GRU alone & 25.4 / 53.2 & 28.9 / 58.1\\
+Average of 4 and GRU & 23.0 / 49.0 & 28.4 / 55.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+Under the rule for keeping a change, the GRU fails at 24h and passes at 48h only by 0.002 in winter. However, under our rule for choosing the final model (lowest average of the two errors), the five model average is slightly better: 36.03 against 36.07 at 24h and 41.77 against 41.91 at 48h. We judged this too small to justify adding a neural network and kept four models. This was our judgement after seeing the results, not a rule fixed in advance. For the record, on the test year the five model average would have lowered 24h winter MAE from 56.0 to 54.0, but on the 2025--26 exam it raised 48h MAE from 36.9 to 38.0. We did not use test results to decide.
+
+\section{Results}
+MAE is in $\mu g/m^3$ (lower is better). Category accuracy is the share of days placed in the correct EPA category. Recall is the share of Hazardous days flagged, and precision is the share of Hazardous warnings that were correct.
+
+\begin{table}[H]\centering
+\caption{Version 1 models on the test year}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{24h} & \multicolumn{3}{c}{48h}\\
+Model & MAE & Winter & Cat.\% & MAE & Winter & Cat.\%\\
+\midrule
+Persistence & 37.3 & 65.3 & 64.9 & 50.8 & 86.6 & 52.1\\
+Monthly average & 49.1 & 90.5 & 55.6 & 49.3 & 89.4 & 56.0\\
+Ridge & 41.9 & 80.2 & 64.5 & 45.1 & 81.5 & 58.8\\
+Random Forest & 36.0 & 67.0 & 66.8 & 42.5 & 75.9 & 61.9\\
+XGBoost & 36.9 & 70.5 & 67.2 & 43.0 & 78.2 & 63.0\\
+LightGBM & 36.8 & 69.3 & 65.3 & 42.2 & 75.3 & 61.9\\
+GRU & 33.9 & 58.7 & 66.4 & 41.3 & 71.5 & 60.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Version 2 against version 1 and persistence, test year}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{24h} & \multicolumn{3}{c}{48h}\\
+Measure & Persist. & V1 & V2 & Persist. & V1 & V2\\
+\midrule
+MAE & 37.3 & 36.0 & 31.8 & 50.8 & 42.2 & 41.2\\
+Winter MAE & 65.3 & 67.0 & 56.0 & 86.6 & 75.3 & 70.8\\
+$R^2$ & 0.72 & 0.72 & 0.82 & 0.55 & 0.63 & 0.72\\
+Category accuracy (\%) & 64.9 & 66.8 & 70.7 & 52.1 & 61.9 & 58.8\\
+Hazardous recall (\%) & 80 & 89 & 98 & 64 & 82 & 96\\
+Hazardous precision (\%) & 80 & 73 & 74 & 64 & 66 & 63\\
+\bottomrule
+\end{tabular}
+\end{table}
+V1 is the version 1 model chosen on validation (Random Forest for 24h, LightGBM for 48h).
+
+With a perfect weather forecast, version 2 would have had MAE 29.4 (24h) and 38.3 (48h).
+
+\subsection{Is the improvement real?}
+The table gives the average MAE reduction by version 2, with a 95\% range from resampling whole weeks. A range that includes zero means the gain could be chance.
+
+\begin{table}[H]\centering
+\begin{tabular}{llrr}
+\toprule
+Compared with & Days & 24h gain (range) & 48h gain (range)\\
+\midrule
+Version 1 & all & 4.2 ($-0.2$ to 10.4) & 1.0 ($-4.4$ to 8.8)\\
+Version 1 & winter & 11.0 (0.2 to 27.8) & 4.5 ($-9.6$ to 27.7)\\
+Persistence & all & 5.6 (2.3 to 9.0) & 9.6 (4.3 to 15.0)\\
+Persistence & winter & 9.3 (1.1 to 17.8) & 15.8 (3.4 to 27.8)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison with CAMS}\label{sec:cams}
+CAMS values were scored on the same test days. Raw CAMS is far too low for Lahore, so we also show it multiplied by 1.76, a factor learned only from data before the test year.
+\begin{table}[H]\centering
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{24h} & \multicolumn{3}{c}{48h}\\
+Model & MAE & Winter & Recall\% & MAE & Winter & Recall\%\\
+\midrule
+CAMS raw & 75.9 & 141.5 & 6 & 76.4 & 140.2 & 6\\
+CAMS corrected & 44.3 & 65.7 & 71 & 44.4 & 64.7 & 71\\
+Ours (V2) & 31.8 & 56.0 & 98 & 41.2 & 70.8 & 96\\
+\bottomrule
+\end{tabular}
+\end{table}
+At 24h our model is clearly better. At 48h it is close, and corrected CAMS is better in winter. CAMS warnings are also right more often (precision about 91 to 93\% against our 63 to 74\%). The CAMS archive used here contains shorter range forecasts, which favours CAMS.
+
+\subsection{Extra exam: winter 2025--26}
+\begin{table}[H]\centering
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{24h} & \multicolumn{2}{c}{48h}\\
+Model & MAE & Cat.\% & MAE & Cat.\%\\
+\midrule
+Persistence & 31.8 & 78.5 & 42.7 & 72.5\\
+Version 1 & 27.3 & 83.2 & 35.7 & 74.5\\
+Version 2 & 29.0 & 87.2 & 36.9 & 78.5\\
+\bottomrule
+\end{tabular}
+\end{table}
+Here version 2 has a slightly \textbf{higher} MAE than version 1, although its category accuracy is higher. Both beat persistence. So the improvement seen on the test year did not fully carry over. These sensors are different from the training monitor, so this table should not be compared directly with the test year.
+
+\subsection{Fire features (version 1 study)}
+We trained the version 1 models with and without fire counts. They helped in validation and in the 24h exam, but every range on the 2024--25 test year included zero. So the evidence is mixed.
+
+\subsection{What drives the forecast}
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\textwidth]{figures/v2_shap_24h.png}
+\includegraphics[width=0.48\textwidth]{figures/v2_shap_48h.png}
+\caption{SHAP values on winter test days (averaged over the four models)}
+\end{figure}
+The PM2.5 of the last 6 hours is the strongest feature. The forecast wind speed for the target day is also among the top three. SHAP shows what the models use, not the proven cause of smog.
+
+\subsection{Error analysis}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figures/v2_test_24h.png}
+\caption{Actual and predicted PM2.5, 24h ahead}
+\end{figure}
+The largest errors are still extreme days. On 14 November 2024 the actual value was 630 and the 24h prediction was 339 (version 1 predicted 260). The model also over-predicts some days, for example 285 against an actual 131 on 12 January 2025.
+
+\section{Dashboard}
+A Streamlit page shows the latest measured value, the 24h and 48h forecasts from version 2, the category with health advice, the main drivers and the last 60 days.
+
+\section{Limitations}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item One main monitor does not represent all of Lahore.
+\item Low-cost sensors are less accurate than the reference monitor, and the accuracy of the live dashboard has not been measured.
+\item Version 2 was designed after the test results of version 1 had been seen.
+\item Version 2 was trained on observed weather but is used with forecast weather.
+\item Fire data for recent days comes from NOAA-20, because the S-NPP live feed stopped on 2 November 2026.
+\item Compared with the proposal, we forecast daily averages and did not use AQICN.
+\end{itemize}
+
+\section{Future Work}
+Better handling of extreme days, more stations, calibration of low-cost sensors and testing on a new winter.
+
+\section{Division of Work}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Member} & \textbf{Responsibility}\\
+\midrule
+Abdul Mueed & Data sources, cleaning, features and baselines\\
+Hanan Zia & Models, validation method and version 2 experiments\\
+Shuja Naveed & Explanations, dashboard, comparison with other work and slides\\
+\bottomrule
+\end{tabularx}
+
+\section{Use of AI Tools}
+An AI coding assistant (Claude Code) was used to write the code and to draft this report and the slides. The group members are responsible for checking and explaining the work.
+
+\begin{thebibliography}{9}
+\bibitem{waseem} Waseem et al. Forecasting of Air Quality Using an Optimized Recurrent Neural Network. \emph{Processes}, 10(10), 2117, 2022. \url{https://doi.org/10.3390/pr10102117}
+\bibitem{haseeb} Haseeb et al. Ensemble Artificial Intelligence Fusing Satellite, Reanalysis, and Ground Observations for Improved PM2.5 Prediction. \emph{Atmosphere}, 17(4), 411, 2026. \url{https://doi.org/10.3390/atmos17040411}
+\bibitem{hafza} hafzanoor. lahore-pm25-forecasting. \url{https://github.com/hafzanoor/lahore-pm25-forecasting}
+\bibitem{buildsby} buildsbyAown. lahore-air-intelligence. \url{https://github.com/buildsbyAown/lahore-air-intelligence}
+\bibitem{hamza} HamzaTariq19. smogcast-lahore. \url{https://github.com/HamzaTariq19/smogcast-lahore}
+\bibitem{waleed} Waleed-Ilyas. lahore-air-quality-forecasting. \url{https://github.com/Waleed-Ilyas/lahore-air-quality-forecasting}
+\end{thebibliography}
+\end{document}
