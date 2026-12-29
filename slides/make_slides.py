@@ -64,7 +64,7 @@ bullets(s, ["Split by time, never randomly", "Test year: March 2024 to March 202
 s = slide("Version 1: model comparison (test year, MAE)", "Hanan. Lower is better. In winter at 24h we did not beat the simple guess.")
 table(s, [["Model", "24h", "24h winter", "48h", "48h winter"],
           ["Tomorrow = today", "37.3", "65.3", "50.8", "86.6"], ["Ridge", "41.9", "80.2", "45.1", "81.5"],
-          ["Random Forest", "36.0", "67.0", "42.5", "75.9"], ["XGBoost", "36.9", "70.5", "43.0", "78.2"],
+          ["Random Forest", "36.0", "67.0", "42.5", "75.9"], ["XGBoost", "35.7", "67.6", "41.7", "74.8"],
           ["LightGBM", "36.8", "69.3", "42.2", "75.3"], ["GRU (neural network)", "33.9", "58.7", "41.3", "71.5"]])
 
 s = slide("Version 2: what we changed", "Hanan. Rules were fixed before the experiments. Validation: three past years.")
@@ -76,21 +76,21 @@ bullets(s, ["Keep a change only if winter error falls and all-year error does no
 
 s = slide("Results (test year)", "Hanan. Say: 48h gain over version 1 could be chance, and category accuracy fell at 48h.")
 table(s, [["Measure", "24h V1", "24h V2", "48h V1", "48h V2"],
-          ["MAE", "36.0", "31.8", "42.2", "41.2"], ["Winter MAE", "67.0", "56.0", "75.3", "70.8"],
-          ["Category accuracy", "66.8%", "70.7%", "61.9%", "58.8%"],
+          ["MAE", "36.0", "31.7", "42.2", "41.2"], ["Winter MAE", "67.0", "55.8", "75.3", "70.7"],
+          ["Category accuracy", "66.8%", "70.7%", "61.9%", "57.2%"],
           ["Hazardous days caught", "89%", "98%", "82%", "96%"],
-          ["Hazardous warnings correct", "73%", "74%", "66%", "63%"]])
+          ["Hazardous warnings correct", "73%", "74%", "66%", "61%"]])
 bullets(s, ["Winter 2025-26 (different sensors): V2 error slightly higher than V1"], top=5.0, height=1)
 
 s = slide("Compared with CAMS (global model)", "Shuja. CAMS was corrected by one factor (1.76) learned before the test year.")
 table(s, [["Test year", "Ours", "CAMS corrected", "Tomorrow = today"],
-          ["24h MAE", "31.8", "44.3", "37.3"], ["24h winter MAE", "56.0", "65.7", "65.3"],
-          ["48h MAE", "41.2", "44.4", "50.8"], ["48h winter MAE", "70.8", "64.7", "86.6"]])
+          ["24h MAE", "31.7", "44.3", "37.3"], ["24h winter MAE", "55.8", "65.7", "65.3"],
+          ["48h MAE", "41.2", "44.4", "50.8"], ["48h winter MAE", "70.7", "64.7", "86.6"]])
 bullets(s, ["Clearly better at 24h; close at 48h, where CAMS is better in winter"], top=4.7, height=1)
 
 s = slide("Other Lahore work", "Shuja. Different data and periods, so not a strict ranking.")
 bullets(s, ["Journal papers: LSTM on Embassy data (2022), tree ensemble for same-day estimation (2026)",
-            "Public projects report about 15% to 21% gain over persistence for next day, with full winters",
+            "Public projects report about 10% to 21% gain over persistence for next day, with full winters",
             "Ours: 15% with real weather forecasts",
             "We do not claim to be the best; our strength is testing as in real use"])
 
@@ -98,11 +98,11 @@ s = slide("What drives the forecast (SHAP)", "Shuja. SHAP shows what the model u
 for i, h in enumerate(("24h", "48h")):
     s.shapes.add_picture(f"{FIG}/v2_shap_{h}.png", Inches(0.5 + 6.3 * i), Inches(1.6), width=Inches(6))
 
-s = slide("Where it fails", "Shuja. 14 Nov 2024: actual 630, predicted 339.")
+s = slide("Where it fails", "Shuja. 14 Nov 2024: actual 630, predicted 337.")
 s.shapes.add_picture(f"{FIG}/v2_test_24h.png", Inches(0.6), Inches(1.5), width=Inches(12.1))
 bullets(s, ["Extreme spikes are still under-predicted"], top=5.9, height=1)
 
-s = slide("Dashboard (live demo)", "Shuja. Run: streamlit run app/dashboard.py. Take a screenshot as backup.")
+s = slide("Dashboard (live demo)", "Shuja. Run: python app/server.py. Take a screenshot as backup.")
 bullets(s, ["Latest measured PM2.5", "Forecast for 1 and 2 days ahead with health advice",
             "Main factors behind each forecast", "Last 60 days"])
 
